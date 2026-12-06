@@ -15,6 +15,8 @@ For the changed files, each without errors:
 - **`.gitea/workflows/*.yaml`, `.github/workflows/*.yaml`:** valid YAML.
 - **`dev.sh`:** `bash -n dev.sh` and shellcheck, e.g.
   `docker run --rm -v "$PWD:/mnt" koalaman/shellcheck:stable dev.sh`.
+- **`*.md`:** `npx --yes markdownlint-cli2 "**/*.md" "#**/node_modules" "#admin/data"` with the
+  rules in `.markdownlint.jsonc`.
 
 `.gitea/workflows/checks.yaml` runs the same checks on every pull request to `dev` and
 `main` – keep it in line with this list. Its status `Prüfen / checks (pull_request)` is what

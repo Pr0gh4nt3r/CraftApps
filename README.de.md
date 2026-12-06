@@ -454,7 +454,15 @@ dieses Projekts, und der weiß nichts von deinem Portainer.
    | Runner                   | Passende URL                                                                                                                                      |
    | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
    | GitHub, aus dem Internet | `https://<portainer-domain>/api/stacks/webhooks/<id>` über den Reverse Proxy; öffentlich am besten nur den Pfad `/api/stacks/webhooks/` freigeben |
-   | Gitea-Runner auf dem Pi  | auch eine Adresse im lokalen Netz, solange sie kein selbstsigniertes Zertifikat hat                                                               |
+   | Gitea-Runner auf dem Pi  | `http://<host>:9000/api/stacks/webhooks/<id>` – Portainers HTTP-Port, nur im lokalen Netz                                                         |
+
+   Portainers eigenes Zertifikat auf Port 9443 ist selbstsigniert, der Workflow lehnt es ab
+   (`curl: (60)`). Sein HTTP-Port 9000 braucht kein Zertifikat, aber der Befehl aus Portainers
+   Doku für Installation und Update gibt nur die Ports 8000 und 9443 frei: beim Anlegen des
+   Portainer-Containers `-p 9000:9000` ergänzen (Compose: `"9000:9000"` unter `ports`) – und
+   jedes Mal wieder, wenn du ihn für ein Update neu erstellst, sonst scheitert der nächste
+   Deploy mit `curl: (7)`. Port 8000 ist nur für Edge Agents und nimmt keine Webhooks an. Über
+   HTTP geht die URL unverschlüsselt durchs Netz – nutze sie deshalb nur im lokalen Netz.
 
 3. **Secret anlegen:** die URL als Secret `PORTAINER_WEBHOOK` im Repo anlegen, dessen Build
    das Image für den Stack liefert – nur dort, sonst deployt Portainer doppelt:
@@ -712,10 +720,12 @@ erzeugt kein Release – Releases bekommen ihren Tag auf `main`.
 
 In Gitea führt der [Runner](#gitea-runner) die Prüfungen bei jedem Pull Request nach `dev`
 und `main` aus, zusammen mit den Prüfungen für beide Compose-Dateien, `nginx.conf`, die
-Workflows und `dev.sh` ([.gitea/workflows/checks.yaml](.gitea/workflows/checks.yaml)). Das
-Ergebnis zeigt der Pull Request als Status **Prüfen / checks (pull_request)**. Damit ein
-Pull Request erst gemergt werden kann, wenn er bestanden ist, im Repo unter
-**Einstellungen → Branches** je eine Regel für `main` und `dev` anlegen:
+Workflows, `dev.sh` und die Markdown-Dateien
+([.gitea/workflows/checks.yaml](.gitea/workflows/checks.yaml), Regeln in
+`.markdownlint.jsonc`). Das Ergebnis zeigt der Pull Request als Status
+**Prüfen / checks (pull_request)**. Damit ein Pull Request erst gemergt werden kann, wenn er
+bestanden ist, im Repo unter **Einstellungen → Branches** je eine Regel für `main` und `dev`
+anlegen:
 
 | Einstellung                    | Wert                                              |
 | ------------------------------ | ------------------------------------------------- |
@@ -1138,15 +1148,15 @@ hier so, wie sie auf Deutsch erscheinen.
 
 ### Build und Deploy
 
-| Symptom                                                                                                         | Ursache                                                                                      | Lösung                                                                                                |
-| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Gitea: Der Job bleibt auf **Wartend**, `Es ist kein Runner online um diesen Job auszuführen.`                   | kein Runner online, oder keiner mit dem Label `ubuntu-latest`                                | [Gitea-Runner](#gitea-runner)                                                                         |
-| Gitea-Workflow: **Bei der Gitea-Registry anmelden** oder **Bauen und hochladen** schlägt fehl                   | `REGISTRY_TOKEN` fehlt oder hat nicht **package: Lesen und Schreiben**                       | [In Gitea](#in-gitea), Schritt 3                                                                      |
-| Der Push-Mirror nach GitHub scheitert: `refusing to allow a Personal Access Token to create or update workflow` | dem Mirror-Token fehlt **Workflows**                                                         | Mirror-Token mit **Contents** und **Workflows: Read and write**, siehe [Auf GitHub](#auf-github)      |
-| Schritt **In Portainer deployen** scheitert mit `curl: (6)`, `(7)` oder `(28)`                                  | der Runner erreicht die Webhook-URL nicht                                                    | eine öffentliche Adresse über den Reverse Proxy, siehe [Schritt 6](#6-deploy-nach-dem-build-optional) |
-| Schritt **In Portainer deployen** scheitert mit `curl: (60) SSL certificate problem`                            | selbstsigniertes Zertifikat, etwa das eigene von Portainer auf Port 9443                     | eine Adresse mit gültigem Zertifikat, etwa über den Reverse Proxy                                     |
-| Schritt **In Portainer deployen** scheitert mit `curl: (22) The requested URL returned error`                   | die URL ist falsch oder veraltet – ein neu angelegter Stack bekommt eine neue                | die URL neu kopieren und das Secret `PORTAINER_WEBHOOK` aktualisieren                                 |
-| Ein neues Image kommt nicht an                                                                                  | Webhook: **Force redeployment** ist aus. Polling: Watchtower lief noch nicht oder meldet nur | [Schritt 6](#6-deploy-nach-dem-build-optional) oder [Watchtower](#watchtower)                         |
+| Symptom                                                                                                         | Ursache                                                                                      | Lösung                                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gitea: Der Job bleibt auf **Wartend**, `Es ist kein Runner online um diesen Job auszuführen.`                   | kein Runner online, oder keiner mit dem Label `ubuntu-latest`                                | [Gitea-Runner](#gitea-runner)                                                                                                                                        |
+| Gitea-Workflow: **Bei der Gitea-Registry anmelden** oder **Bauen und hochladen** schlägt fehl                   | `REGISTRY_TOKEN` fehlt oder hat nicht **package: Lesen und Schreiben**                       | [In Gitea](#in-gitea), Schritt 3                                                                                                                                     |
+| Der Push-Mirror nach GitHub scheitert: `refusing to allow a Personal Access Token to create or update workflow` | dem Mirror-Token fehlt **Workflows**                                                         | Mirror-Token mit **Contents** und **Workflows: Read and write**, siehe [Auf GitHub](#auf-github)                                                                     |
+| Schritt **In Portainer deployen** scheitert mit `curl: (6)`, `(7)` oder `(28)`                                  | der Runner erreicht die Webhook-URL nicht – Port 9000 etwa nach einem Portainer-Update       | Gitea-Runner auf dem Pi: Port 9000 wieder freigeben; GitHub: eine öffentliche Adresse über den Reverse Proxy – siehe [Schritt 6](#6-deploy-nach-dem-build-optional)  |
+| Schritt **In Portainer deployen** scheitert mit `curl: (60) SSL certificate problem`                            | selbstsigniertes Zertifikat, etwa das eigene von Portainer auf Port 9443                     | `http://<host>:9000/…` im lokalen Netz oder eine Adresse mit gültigem Zertifikat, etwa über den Reverse Proxy – siehe [Schritt 6](#6-deploy-nach-dem-build-optional) |
+| Schritt **In Portainer deployen** scheitert mit `curl: (22) The requested URL returned error`                   | die URL ist falsch oder veraltet – ein neu angelegter Stack bekommt eine neue                | die URL neu kopieren und das Secret `PORTAINER_WEBHOOK` aktualisieren                                                                                                |
+| Ein neues Image kommt nicht an                                                                                  | Webhook: **Force redeployment** ist aus. Polling: Watchtower lief noch nicht oder meldet nur | [Schritt 6](#6-deploy-nach-dem-build-optional) oder [Watchtower](#watchtower)                                                                                        |
 
 ### Verwaltung
 
