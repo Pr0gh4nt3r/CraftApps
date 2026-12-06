@@ -720,10 +720,12 @@ erzeugt kein Release – Releases bekommen ihren Tag auf `main`.
 
 In Gitea führt der [Runner](#gitea-runner) die Prüfungen bei jedem Pull Request nach `dev`
 und `main` aus, zusammen mit den Prüfungen für beide Compose-Dateien, `nginx.conf`, die
-Workflows und `dev.sh` ([.gitea/workflows/checks.yaml](.gitea/workflows/checks.yaml)). Das
-Ergebnis zeigt der Pull Request als Status **Prüfen / checks (pull_request)**. Damit ein
-Pull Request erst gemergt werden kann, wenn er bestanden ist, im Repo unter
-**Einstellungen → Branches** je eine Regel für `main` und `dev` anlegen:
+Workflows, `dev.sh` und die Markdown-Dateien
+([.gitea/workflows/checks.yaml](.gitea/workflows/checks.yaml), Regeln in
+`.markdownlint.jsonc`). Das Ergebnis zeigt der Pull Request als Status
+**Prüfen / checks (pull_request)**. Damit ein Pull Request erst gemergt werden kann, wenn er
+bestanden ist, im Repo unter **Einstellungen → Branches** je eine Regel für `main` und `dev`
+anlegen:
 
 | Einstellung                    | Wert                                              |
 | ------------------------------ | ------------------------------------------------- |

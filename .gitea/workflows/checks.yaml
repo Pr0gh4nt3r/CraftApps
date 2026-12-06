@@ -1,6 +1,6 @@
 # Runs the checks from CLAUDE.md on every pull request to dev and main: ESLint and the build
-# of the admin UI, both Compose files, nginx.conf, the workflows and dev.sh. Pull requests go
-# to dev first, dev reaches main by pull request. The branch protection of both can require
+# of the admin UI, both Compose files, nginx.conf, the workflows, dev.sh and the Markdown
+# files. Pull requests go to dev first, dev reaches main by pull request. The branch protection of both can require
 # the status "Prüfen / checks (pull_request)" before a merge (see README.md). That's why
 # there is no path filter: a required status that never shows up would block the merge.
 # Gitea takes this file from the pull request's branch – a branch without dev in the list
@@ -52,6 +52,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      # The rules are in .markdownlint.jsonc; "#…" leaves out the dependencies' own files and
+      # the apps' data
+      - name: Markdown prüfen
+        run: npx --yes markdownlint-cli2@0.24.1 "**/*.md" "#**/node_modules" "#admin/data"
 
       - name: Abhängigkeiten installieren
         working-directory: admin

@@ -1,0 +1,4 @@
+{
+  // Prose is wrapped by hand; tables, long links and code lines stay on one line
+  "MD013": false
+}

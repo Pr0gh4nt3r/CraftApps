@@ -706,11 +706,11 @@ push to `main` builds the image and deploys it; `dev` builds nothing and creates
 releases are tagged on `main`.
 
 In Gitea the [runner](#gitea-runner) runs the checks on every pull request to `dev` and
-`main`, together with the checks for both Compose files, `nginx.conf`, the workflows and
-`dev.sh` ([.gitea/workflows/checks.yaml](.gitea/workflows/checks.yaml)). The pull request
-shows the result as the status **Prüfen / checks (pull_request)**. So that a pull request
-can only be merged once it has passed, add a rule each for `main` and `dev` in the repo under
-**Settings → Branches**:
+`main`, together with the checks for both Compose files, `nginx.conf`, the workflows,
+`dev.sh` and the Markdown files ([.gitea/workflows/checks.yaml](.gitea/workflows/checks.yaml),
+rules in `.markdownlint.jsonc`). The pull request shows the result as the status
+**Prüfen / checks (pull_request)**. So that a pull request can only be merged once it has
+passed, add a rule each for `main` and `dev` in the repo under **Settings → Branches**:
 
 | Setting                 | Value                                              |
 | ----------------------- | -------------------------------------------------- |
