@@ -719,10 +719,12 @@ dorthin. Nur ein Push auf `main` baut das Image und rollt es aus; `dev` baut nic
 erzeugt kein Release – Releases bekommen ihren Tag auf `main`.
 
 In Gitea führt der [Runner](#gitea-runner) die Prüfungen bei jedem Pull Request nach `dev`
-und `main` aus, zusammen mit den Prüfungen für beide Compose-Dateien, `nginx.conf`, die
+aus, zusammen mit den Prüfungen für beide Compose-Dateien, `nginx.conf`, die
 Workflows, `dev.sh` und die Markdown-Dateien
 ([.gitea/workflows/checks.yaml](.gitea/workflows/checks.yaml), Regeln in
-`.markdownlint.jsonc`). Das Ergebnis zeigt der Pull Request als Status
+`.markdownlint.jsonc`). Ein Pull Request nach `main` ist der Release-Pull-Request von `dev`,
+dessen Änderungen schon geprüft wurden – dort überspringt der Workflow diese Schritte und ist
+sofort grün, damit der Status da ist und die Regel unten den Merge nicht blockiert. Das Ergebnis zeigt der Pull Request als Status
 **Prüfen / checks (pull_request)**. Damit ein Pull Request erst gemergt werden kann, wenn er
 bestanden ist, im Repo unter **Einstellungen → Branches** je eine Regel für `main` und `dev`
 anlegen:
@@ -913,8 +915,8 @@ nichts. Watchtower braucht die Zugangsdaten getrennt, siehe [Watchtower](#watcht
 ### Gitea-Runner
 
 Für das [Image in Gitea](#in-gitea) und die [Prüfungen bei Pull Requests](#entwicklung): Der
-Runner baut das Image, wenn sich `admin\` ändert, und prüft jeden Pull Request nach `dev`
-und `main`. Auf dem Pi baut er nativ für ARM64; auf einem anderen Rechner emuliert der
+Runner baut das Image, wenn sich `admin\` ändert, und prüft jeden Pull Request nach `dev`.
+Auf dem Pi baut er nativ für ARM64; auf einem anderen Rechner emuliert der
 Workflow ARM64 per QEMU, das dauert deutlich länger.
 
 1. **Registrierungstoken holen:** in Gitea im Repo unter **Einstellungen → Actions →

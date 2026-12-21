@@ -1,8 +1,10 @@
-# Runs the checks from CLAUDE.md on every pull request to dev and main: ESLint and the build
-# of the admin UI, both Compose files, nginx.conf, the workflows, dev.sh and the Markdown
-# files. Pull requests go to dev first, dev reaches main by pull request. The branch protection of both can require
-# the status "Prüfen / checks (pull_request)" before a merge (see README.md). That's why
-# there is no path filter: a required status that never shows up would block the merge.
+# Runs the checks from CLAUDE.md on every pull request to dev: ESLint and the build of the
+# admin UI, both Compose files, nginx.conf, the workflows, dev.sh and the Markdown files. Pull
+# requests go to dev first, dev reaches main by pull request – that one skips the checks, they
+# ran already in the pull requests to dev. The branch protection of both can require the status
+# "Prüfen / checks (pull_request)" before a merge (see README.md). That's why the workflow still
+# starts on pull requests to main and has no path filter: a required status that never shows up
+# would block the merge.
 # Gitea takes this file from the pull request's branch – a branch without dev in the list
 # below gets no check on its pull request to dev.
 #
@@ -20,10 +22,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Quellen holen
+        if: github.base_ref != 'main'
         uses: actions/checkout@v4
 
       # docker-compose.yml requires these variables – placeholders are enough here
       - name: Compose-Dateien prüfen
+        if: github.base_ref != 'main'
         env:
           CRAFTAPPS_DB_HOST: db.example
           CRAFTAPPS_DB_PASSWORD: placeholder
@@ -33,22 +37,26 @@ jobs:
           docker compose -f docker-compose.dev.yml config -q
 
       - name: nginx.conf prüfen
+        if: github.base_ref != 'main'
         run: |
           docker run --rm -i nginx:alpine \
             sh -c 'cat > /etc/nginx/conf.d/default.conf && nginx -t' < nginx.conf
 
       # Only errors such as broken syntax or duplicate keys, no style rules
       - name: Workflows prüfen
+        if: github.base_ref != 'main'
         run: |
           pipx run --spec 'yamllint~=1.38' yamllint --no-warnings -d relaxed \
             .gitea/workflows .github/workflows
 
       - name: dev.sh prüfen
+        if: github.base_ref != 'main'
         run: |
           bash -n dev.sh
           docker run --rm -i koalaman/shellcheck:stable - < dev.sh
 
       - name: Node einrichten
+        if: github.base_ref != 'main'
         uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -56,16 +64,27 @@ jobs:
       # The rules are in .markdownlint.jsonc; "#…" leaves out the dependencies' own files and
       # the apps' data
       - name: Markdown prüfen
+        if: github.base_ref != 'main'
         run: npx --yes markdownlint-cli2@0.24.1 "**/*.md" "#**/node_modules" "#admin/data"
 
       - name: Abhängigkeiten installieren
+        if: github.base_ref != 'main'
         working-directory: admin
         run: npm ci
 
       - name: ESLint
+        if: github.base_ref != 'main'
         working-directory: admin
         run: npm run lint
 
       - name: Bauen
+        if: github.base_ref != 'main'
         working-directory: admin
         run: npm run build
+
+      # Pull requests to main are the release pull requests from dev: their changes were
+      # checked in the pull requests to dev. The job still runs, so the required status
+      # shows up – with this step alone it passes at once.
+      - name: Nur Hinweis bei Pull Requests nach main
+        if: github.base_ref == 'main'
+        run: echo "Pull request to main – checked already in the pull requests to dev."

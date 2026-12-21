@@ -705,10 +705,12 @@ npm run build   # tsc for UI and server, Vite build as in CI
 push to `main` builds the image and deploys it; `dev` builds nothing and creates no release –
 releases are tagged on `main`.
 
-In Gitea the [runner](#gitea-runner) runs the checks on every pull request to `dev` and
-`main`, together with the checks for both Compose files, `nginx.conf`, the workflows,
+In Gitea the [runner](#gitea-runner) runs the checks on every pull request to `dev`,
+together with the checks for both Compose files, `nginx.conf`, the workflows,
 `dev.sh` and the Markdown files ([.gitea/workflows/checks.yaml](.gitea/workflows/checks.yaml),
-rules in `.markdownlint.jsonc`). The pull request shows the result as the status
+rules in `.markdownlint.jsonc`). A pull request to `main` is the release pull request from
+`dev`, whose changes were checked already – there the workflow skips these steps and passes at
+once, so the status is there and the rule below doesn't block the merge. The pull request shows the result as the status
 **Prüfen / checks (pull_request)**. So that a pull request can only be merged once it has
 passed, add a rule each for `main` and `dev` in the repo under **Settings → Branches**:
 
@@ -897,8 +899,8 @@ Watchtower needs the credentials separately, see [Watchtower](#watchtower).
 ### Gitea runner
 
 For the [image in Gitea](#in-gitea) and the [checks on pull requests](#development): the
-runner builds the image whenever `admin\` changes and checks every pull request to `dev`
-and `main`. On the Pi it builds natively for ARM64; on another machine the workflow emulates
+runner builds the image whenever `admin\` changes and checks every pull request to `dev`.
+On the Pi it builds natively for ARM64; on another machine the workflow emulates
 ARM64 via QEMU, which takes considerably longer.
 
 1. **Get a registration token:** in Gitea, in the repo under **Settings → Actions →

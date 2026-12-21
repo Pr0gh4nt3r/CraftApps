@@ -18,8 +18,9 @@ For the changed files, each without errors:
 - **`*.md`:** `npx --yes markdownlint-cli2 "**/*.md" "#**/node_modules" "#admin/data"` with the
   rules in `.markdownlint.jsonc`.
 
-`.gitea/workflows/checks.yaml` runs the same checks on every pull request to `dev` and
-`main` – keep it in line with this list. Its status `Prüfen / checks (pull_request)` is what
+`.gitea/workflows/checks.yaml` runs the same checks on every pull request to `dev` –
+keep it in line with this list. On a pull request to `main` (the release pull request from
+`dev`) it skips the steps, they ran already; the job still passes, so the status exists. Its status `Prüfen / checks (pull_request)` is what
 the branch protection of `main` requires before a merge.
 
 ## Running locally
